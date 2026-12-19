@@ -1,0 +1,1587 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>나의 지출관리</title>
+  <meta name="theme-color" content="#fbf9f5" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#17151c" media="(prefers-color-scheme: dark)" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="나의 지출관리" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="description" content="카드 결제 문자를 붙여넣으면 자동으로 인식해 달력과 카드별 사용량으로 보여 주는 가계부" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="apple-touch-icon.png" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <style>
+    :root {
+      --bg: #fbf9f5;
+      --surface: #ffffff;
+      --surface-soft: #f5f1ea;
+      --ink: #332d36;
+      --ink-muted: #6e6673;
+      --ink-faint: #9c94a1;
+      --border: #ebe4da;
+
+      --lavender-bg: #efe8f8;
+      --lavender-ink: #6a528a;
+      --lavender-border: #dccfeb;
+
+      --sage-bg: #e3f1ea;
+      --sage-ink: #3e705b;
+      --sage-border: #c4e0d2;
+
+      --rose-bg: #fbe9e4;
+      --rose-ink: #9e5a49;
+      --rose-border: #f0cfc6;
+
+      --sky-bg: #e5eff9;
+      --sky-ink: #466a8f;
+      --sky-border: #c8dcef;
+
+      --butter-bg: #fbf3db;
+      --butter-ink: #8a6d2b;
+
+      --shadow: 0 4px 18px rgba(51, 45, 54, 0.05);
+      --radius: 18px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #17151c;
+        --surface: #211e28;
+        --surface-soft: #2a2632;
+        --ink: #f2edf7;
+        --ink-muted: #b6aebf;
+        --ink-faint: #7e7688;
+        --border: #363042;
+
+        --lavender-bg: #2c243a;
+        --lavender-ink: #cbb8eb;
+        --lavender-border: #433757;
+
+        --sage-bg: #1e3129;
+        --sage-ink: #91d1b5;
+        --sage-border: #2f4d40;
+
+        --rose-bg: #392420;
+        --rose-ink: #edb0a1;
+        --rose-border: #563730;
+
+        --sky-bg: #1f2d3d;
+        --sky-ink: #9cc2ea;
+        --sky-border: #324861;
+
+        --butter-bg: #332b19;
+        --butter-ink: #e8cd82;
+
+        --shadow: 0 6px 22px rgba(0, 0, 0, 0.3);
+      }
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+      line-height: 1.5;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 780px;
+      margin: 0 auto;
+      padding: 16px 14px calc(38px + env(safe-area-inset-bottom));
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      min-width: 0;
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 2px 2px;
+    }
+
+    .title-wrap h1 {
+      font-family: inherit;
+      font-size: 21px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .proto-badge {
+      font-size: 11.5px;
+      font-weight: 600;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--butter-bg);
+      color: var(--butter-ink);
+      flex-shrink: 0;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 15px 14px;
+      box-shadow: var(--shadow);
+      min-width: 0;
+    }
+
+    /* Calendar */
+    .cal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .cal-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .cal-arrow {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      width: 30px;
+      height: 30px;
+      border-radius: 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+
+    .cal-month {
+      font-family: inherit;
+      font-size: 17px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .cal-legend {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11.5px;
+      color: var(--ink-muted);
+    }
+
+    .legend-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .legend-zero {
+      background: var(--rose-bg);
+      color: var(--rose-ink);
+    }
+
+    .legend-spent {
+      background: #ffffff;
+      color: var(--ink);
+      border: 1px solid var(--border);
+    }
+
+    .cal-weekdays {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      text-align: center;
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--ink-faint);
+      margin-bottom: 5px;
+    }
+
+    .cal-grid {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 5px;
+    }
+
+    .cal-cell {
+      min-width: 0;
+      overflow: hidden;
+      min-height: 54px;
+      border-radius: 11px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      font-family: inherit;
+      color: var(--ink);
+      transition: all 0.14s ease;
+    }
+
+    .cal-cell.empty {
+      background: transparent;
+      border-color: transparent;
+      cursor: default;
+      pointer-events: none;
+    }
+
+    .cal-cell.zero {
+      background: var(--rose-bg);
+      border-color: var(--rose-border);
+    }
+
+    .cal-cell.spent {
+      background: #ffffff;
+      border-color: var(--border);
+    }
+
+    @media (prefers-color-scheme: dark) {
+      .cal-cell.spent {
+        background: var(--surface);
+      }
+      .legend-spent {
+        background: var(--surface);
+      }
+    }
+
+    .cal-cell.selected {
+      border: 2px solid var(--lavender-ink);
+      background: var(--lavender-bg);
+    }
+
+    .cal-day-num {
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.1;
+    }
+
+    .cal-amt {
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ink);
+      letter-spacing: -0.03em;
+      white-space: nowrap;
+    }
+
+    .cal-zero-mark {
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    .cal-future-mark {
+      font-size: 10px;
+      color: var(--ink-faint);
+    }
+
+    /* Last cell in calendar: Monthly Total */
+    .cal-total-cell {
+      grid-column: span 1;
+      min-height: 54px;
+      border-radius: 11px;
+      background: linear-gradient(135deg, var(--lavender-bg), var(--butter-bg));
+      border: 1px solid var(--lavender-border);
+      padding: 4px 3px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      gap: 2px;
+    }
+
+    .cal-total-cell.wide {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      justify-content: space-between;
+      padding: 10px 14px;
+      min-height: 44px;
+    }
+
+    .cal-total-label {
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--lavender-ink);
+    }
+
+    .cal-total-cell.wide .cal-total-label {
+      font-size: 13px;
+    }
+
+    .cal-total-val {
+      font-family: inherit;
+      font-size: 10.5px;
+      font-weight: 700;
+      color: var(--ink);
+      white-space: nowrap;
+    }
+
+    .cal-total-cell.wide .cal-total-val {
+      font-size: 16px;
+    }
+
+    /* Section Header */
+    .sec-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 11px;
+    }
+
+    .sec-title {
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .sec-btn {
+      border: 1px solid var(--border);
+      background: var(--lavender-bg);
+      color: var(--lavender-ink);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+    }
+
+    /* Credit Cards (Horizontal Carousel) */
+    .cards-list {
+      display: flex;
+      flex-direction: row;
+      gap: 10px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      padding-bottom: 4px;
+      scrollbar-width: none;
+      min-width: 0;
+    }
+
+    .cards-list::-webkit-scrollbar {
+      display: none;
+    }
+
+    .pay-card-row {
+      flex: 0 0 82%;
+      scroll-snap-align: start;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 13px 13px;
+      border-radius: 16px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+      position: relative;
+    }
+
+    .card-del-btn {
+      border: none;
+      background: transparent;
+      color: var(--ink-faint);
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      padding: 2px 5px;
+      flex-shrink: 0;
+    }
+
+    .card-del-confirm {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: var(--rose-bg);
+      color: var(--rose-ink);
+      padding: 6px 9px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+
+    .card-del-confirm button {
+      border: none;
+      border-radius: 7px;
+      padding: 4px 8px;
+      font-family: inherit;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .pay-card-top {
+      display: flex;
+      align-items: center;
+      gap: 11px;
+    }
+
+    .mini-card-art {
+      width: 64px;
+      height: 41px;
+      border-radius: 8px;
+      flex-shrink: 0;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 5px 6px;
+      color: #ffffff;
+      box-shadow: 0 3px 8px rgba(0,0,0,0.12);
+      cursor: pointer;
+    }
+
+    .mini-card-art img {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .mini-card-chip {
+      width: 11px;
+      height: 8px;
+      border-radius: 2px;
+      background: rgba(255, 240, 190, 0.85);
+      position: relative;
+      z-index: 1;
+    }
+
+    .mini-card-brand {
+      font-size: 8.5px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      position: relative;
+      z-index: 1;
+      text-shadow: 0 1px 2px rgba(0,0,0,0.25);
+    }
+
+    .pay-card-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .pay-card-name {
+      font-size: 14.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .pay-card-sub {
+      font-size: 11px;
+      color: var(--ink-muted);
+      margin-top: 2px;
+    }
+
+    .pay-bar {
+      height: 6px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .pay-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--lavender-ink), var(--rose-ink));
+    }
+
+    .pay-card-amt {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 6px;
+    }
+
+    .pay-amt-num {
+      font-family: inherit;
+      font-size: 16px;
+      font-weight: 700;
+    }
+
+    .pay-amt-pct {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink-muted);
+    }
+
+    /* SMS Input Box */
+    .sms-box {
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+
+    .sms-textarea {
+      width: 100%;
+      min-height: 76px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      border-radius: 12px;
+      padding: 10px 12px;
+      font-family: inherit;
+      font-size: 13.5px;
+      resize: vertical;
+    }
+
+    .sms-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      border: none;
+      background: var(--lavender-ink);
+      color: #ffffff;
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 700;
+      padding: 10px 14px;
+      border-radius: 12px;
+      cursor: pointer;
+      flex: 1;
+    }
+
+    .btn-soft {
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor: pointer;
+    }
+
+    .sms-feedback {
+      font-size: 12.5px;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: var(--sage-bg);
+      color: var(--sage-ink);
+      display: none;
+      white-space: pre-line;
+    }
+
+    .backup-desc {
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      margin: 0;
+    }
+
+    #import-confirm {
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    /* Selected Day Transactions */
+    .tx-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .tx-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+    }
+
+    .tx-left {
+      min-width: 0;
+    }
+
+    .tx-title {
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    .tx-meta {
+      font-size: 12px;
+      color: var(--ink-muted);
+    }
+
+    .tx-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .tx-amt {
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--rose-ink);
+    }
+
+    .tx-del {
+      border: none;
+      background: transparent;
+      color: var(--ink-faint);
+      font-size: 15px;
+      cursor: pointer;
+      padding: 2px 4px;
+    }
+
+    /* Modal/Inline Drawer for Card Add */
+    .drawer {
+      background: var(--surface-soft);
+      border: 1px solid var(--lavender-border);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 10px;
+      display: none;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .drawer input {
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--ink);
+      border-radius: 10px;
+      padding: 8px 10px;
+      font-family: inherit;
+      font-size: 13.5px;
+    }
+
+    .footer-link {
+      display: block;
+      text-align: center;
+      font-size: 12.5px;
+      color: var(--ink-muted);
+      text-decoration: none;
+      padding: 6px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="title-wrap">
+        <h1>💳 나의 지출관리</h1>
+      </div>
+    </header>
+
+    <!-- 1. Monthly Calendar -->
+    <section class="card">
+      <div class="cal-head">
+        <div class="cal-nav">
+          <button class="cal-arrow" id="cal-prev" aria-label="이전 달">‹</button>
+          <h2 class="cal-month" id="cal-month-title">2026년 12월</h2>
+          <button class="cal-arrow" id="cal-next" aria-label="다음 달">›</button>
+        </div>
+        <div class="cal-legend">
+          <span class="legend-pill legend-zero">⭐ 무지출</span>
+          <span class="legend-pill legend-spent">지출일</span>
+        </div>
+      </div>
+      <div class="cal-weekdays">
+        <span>일</span><span>월</span><span>화</span><span>수</span><span>목</span><span>금</span><span>토</span>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+    </section>
+
+    <!-- 2. Credit Cards Usage (Samsung Pay style) -->
+    <section class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">💳 신용카드별 사용량</h2>
+        <button class="sec-btn" id="btn-add-card">+ 카드 추가</button>
+      </div>
+      <div class="drawer" id="add-card-drawer">
+        <input type="text" id="new-card-name" placeholder="카드 이름 (예: 우리카드)" />
+        <input type="text" id="new-card-keyword" placeholder="인식할 단어들, 쉼표로 구분 (예: 우리, 우리(5024), 5024)" />
+        <div style="display:flex; gap:8px;">
+          <button class="btn-primary" id="btn-save-card">카드 저장</button>
+          <button class="btn-soft" id="btn-cancel-card">취소</button>
+        </div>
+      </div>
+      <div class="cards-list" id="cards-list"></div>
+      <input type="file" id="card-img-input" accept="image/*" style="display:none;" />
+    </section>
+
+    <!-- 3. SMS Auto-Parse Entry -->
+    <section class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">📩 카드 결제 문자 입력</h2>
+        <button class="sec-btn" id="btn-load-sms">📩 문자함에서 불러오기</button>
+      </div>
+      <div class="sms-box">
+        <div id="sms-inbox-list" style="display:none; flex-direction:column; gap:6px; max-height:200px; overflow-y:auto;"></div>
+        <textarea class="sms-textarea" id="sms-input" placeholder="카드 결제 문자를 그대로 붙여넣어 주세요. 여러 건은 줄바꿈으로 나눠 한 번에 붙여넣어도 돼요."></textarea>
+        <div class="sms-actions">
+          <button class="btn-primary" id="btn-parse-sms">문자 분석해서 지출 추가</button>
+        </div>
+        <div class="sms-feedback" id="sms-feedback"></div>
+      </div>
+    </section>
+
+    <!-- 4. Selected Day Details -->
+    <section class="card">
+      <div class="sec-head">
+        <h2 class="sec-title" id="day-detail-title">📅 12월 12일 지출 내역</h2>
+      </div>
+      <div class="tx-list" id="tx-list"></div>
+    </section>
+
+    <!-- 5. Backup / Restore -->
+    <section class="card">
+      <div class="sec-head">
+        <h2 class="sec-title">💾 데이터 백업 / 복원</h2>
+      </div>
+      <div class="sms-box">
+        <p class="backup-desc">지출 기록과 카드 설정을 JSON 파일로 내보내거나, 백업해 둔 JSON 파일에서 되돌릴 수 있어요. 데이터는 이 브라우저(기기) 안에만 저장돼요.</p>
+        <div class="sms-actions">
+          <button class="btn-primary" id="btn-export-json">⬇️ JSON 내보내기</button>
+          <button class="btn-soft" id="btn-import-json">⬆️ JSON 불러오기</button>
+        </div>
+        <input type="file" id="import-file-input" accept="application/json,.json" style="display:none;" />
+        <div class="card-del-confirm" id="import-confirm" style="display:none;">
+          <span id="import-confirm-text"></span>
+          <div style="display:flex; gap:5px; flex-shrink:0;">
+            <button id="btn-confirm-import" style="background:var(--rose-ink); color:#fff;">복원</button>
+            <button id="btn-cancel-import" style="background:var(--surface); color:var(--ink);">취소</button>
+          </div>
+        </div>
+        <div class="sms-feedback" id="backup-feedback"></div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const DEFAULT_CARDS = [
+      { id: "samsung", name: "삼성카드 (샘플)", keyword: "삼성", gradient: "linear-gradient(135deg, #6b8ce8, #9bb5f5)", img: "" },
+      { id: "hyundai", name: "현대카드 (샘플)", keyword: "현대", gradient: "linear-gradient(135deg, #5a6270, #8a94a6)", img: "" },
+      { id: "kb", name: "KB국민카드 (샘플)", keyword: "국민", gradient: "linear-gradient(135deg, #e0a853, #f0c97d)", img: "" }
+    ];
+
+    // 실제 지출 기록·타인의 데이터는 넣지 않는다. 처음에는 빈 목록으로 시작한다.
+    const DEFAULT_TX = [];
+
+    function loadCards() {
+      try {
+        const raw = localStorage.getItem("exp_cards");
+        return raw ? JSON.parse(raw) : DEFAULT_CARDS;
+      } catch {
+        return DEFAULT_CARDS;
+      }
+    }
+
+    function saveCards(cards) {
+      try {
+        localStorage.setItem("exp_cards", JSON.stringify(cards));
+      } catch (err) {
+        console.warn("카드 저장 실패", err);
+      }
+    }
+
+    function isValidDateStr(str) {
+      const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(str || ""));
+      if (!m) return false;
+      const mo = Number(m[2]), da = Number(m[3]);
+      return mo >= 1 && mo <= 12 && da >= 1 && da <= 31;
+    }
+
+    function loadTx() {
+      try {
+        const raw = localStorage.getItem("exp_tx");
+        const parsed = raw ? JSON.parse(raw) : DEFAULT_TX;
+        const cleaned = Array.isArray(parsed) ? parsed.filter((t) => t && isValidDateStr(t.date)) : DEFAULT_TX;
+        if (raw && cleaned.length !== parsed.length) saveTx(cleaned);
+        return cleaned;
+      } catch {
+        return DEFAULT_TX;
+      }
+    }
+
+    function saveTx(list) {
+      try {
+        localStorage.setItem("exp_tx", JSON.stringify(list));
+      } catch (err) {
+        console.warn("지출 저장 실패", err);
+      }
+    }
+
+    let cards = loadCards();
+    let txList = loadTx();
+    const _now = new Date();
+    const _todayY = _now.getFullYear();
+    const _todayM = _now.getMonth() + 1;
+    const _todayD = _now.getDate();
+    let calYear = _todayY;
+    let calMonth = _todayM;
+    let selectedDate = `${_todayY}-${String(_todayM).padStart(2, "0")}-${String(_todayD).padStart(2, "0")}`;
+    let uploadingCardId = null;
+    let confirmingDeleteCardId = null;
+    let editingCardId = null;
+
+    function pad2(n) {
+      return String(n).padStart(2, "0");
+    }
+
+    let txIdCounter = 0;
+    function makeTxId() {
+      txIdCounter += 1;
+      return "tx-" + Date.now() + "-" + txIdCounter;
+    }
+
+    function formatShortWon(n) {
+      const man = (n / 10000).toFixed(1).replace(/\.0$/, "");
+      return man + "만";
+    }
+
+    function esc(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function renderCalendar() {
+      const monthTitle = document.getElementById("cal-month-title");
+      const calGrid = document.getElementById("cal-grid");
+      monthTitle.textContent = `${calYear}년 ${calMonth}월`;
+
+      const firstDay = new Date(calYear, calMonth - 1, 1).getDay();
+      const daysInMonth = new Date(calYear, calMonth, 0).getDate();
+      const monthPrefix = `${calYear}-${pad2(calMonth)}-`;
+
+      const dayTotals = {};
+      let monthTotal = 0;
+      txList.forEach((tx) => {
+        if (tx.date.startsWith(monthPrefix)) {
+          dayTotals[tx.date] = (dayTotals[tx.date] || 0) + tx.amount;
+          monthTotal += tx.amount;
+        }
+      });
+
+      const _today = new Date();
+      const todayStr = `${_today.getFullYear()}-${pad2(_today.getMonth() + 1)}-${pad2(_today.getDate())}`;
+      let html = "";
+      for (let i = 0; i < firstDay; i++) {
+        html += `<div class="cal-cell empty"></div>`;
+      }
+      for (let d = 1; d <= daysInMonth; d++) {
+        const dateStr = `${calYear}-${pad2(calMonth)}-${pad2(d)}`;
+        const amt = dayTotals[dateStr] || 0;
+        const isPastOrToday = dateStr <= todayStr;
+        const isZero = amt === 0 && isPastOrToday;
+        const isSelected = dateStr === selectedDate;
+        const cls = [
+          "cal-cell",
+          amt > 0 ? "spent" : isZero ? "zero" : "",
+          isSelected ? "selected" : ""
+        ].filter(Boolean).join(" ");
+
+        const bottom = amt > 0
+          ? `<span class="cal-amt">${formatShortWon(amt)}</span>`
+          : isZero
+            ? `<span class="cal-zero-mark">⭐</span>`
+            : `<span class="cal-future-mark">·</span>`;
+
+        html += `
+          <button class="${cls}" data-date="${dateStr}">
+            <span class="cal-day-num">${d}</span>
+            ${bottom}
+          </button>
+        `;
+      }
+
+      // 달력 맨 마지막 칸: 그 달의 총 지출 금액
+      const usedSlots = (firstDay + daysInMonth) % 7;
+      const isWideTotal = usedSlots === 0;
+      html += `
+        <div class="cal-total-cell ${isWideTotal ? "wide" : ""}">
+          <span class="cal-total-label">${calMonth}월 총 지출</span>
+          <span class="cal-total-val">${formatShortWon(monthTotal)}</span>
+        </div>
+      `;
+
+      calGrid.innerHTML = html;
+      calGrid.querySelectorAll(".cal-cell[data-date]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          selectedDate = btn.dataset.date;
+          render();
+        });
+      });
+    }
+
+    function renderCards() {
+      const cardsList = document.getElementById("cards-list");
+      const monthPrefix = `${calYear}-${pad2(calMonth)}-`;
+      const cardTotals = {};
+      let monthTotal = 0;
+
+      txList.forEach((tx) => {
+        if (tx.date.startsWith(monthPrefix)) {
+          cardTotals[tx.cardId] = (cardTotals[tx.cardId] || 0) + tx.amount;
+          monthTotal += tx.amount;
+        }
+      });
+
+      cardsList.innerHTML = cards.map((c) => {
+        const amt = cardTotals[c.id] || 0;
+        const pct = monthTotal > 0 ? Math.round((amt / monthTotal) * 100) : 0;
+        const isConfirming = confirmingDeleteCardId === c.id;
+        const isEditing = editingCardId === c.id;
+        const kwText = (c.keyword || "").split(",").map((k) => k.trim()).filter(Boolean).join(", ");
+        const firstKw = (c.keyword || "").split(",")[0].trim() || c.name.slice(0, 2);
+        return `
+          <div class="pay-card-row">
+            <div class="pay-card-top">
+              <div class="mini-card-art" data-upload="${c.id}" style="background:${c.gradient};" title="눌러서 카드 이미지 변경">
+                ${c.img ? `<img src="${c.img}" alt="${esc(c.name)}" />` : ""}
+                <span class="mini-card-chip"></span>
+                <span class="mini-card-brand">${esc(firstKw)}</span>
+              </div>
+              <div class="pay-card-info">
+                <div class="pay-card-name">${esc(c.name)}</div>
+                <div class="pay-card-sub">인식어: ${esc(kwText || "없음")}</div>
+              </div>
+              <button class="card-del-btn" data-edit-card="${c.id}" aria-label="카드 수정" title="카드 수정" style="font-size:13px;">✏️</button>
+              <button class="card-del-btn" data-ask-del-card="${c.id}" aria-label="카드 삭제" title="카드 삭제">✕</button>
+            </div>
+            ${isEditing ? `
+              <div style="display:flex; flex-direction:column; gap:6px; background:var(--surface); padding:9px; border-radius:10px; border:1px solid var(--lavender-border);">
+                <input type="text" data-edit-name="${c.id}" value="${esc(c.name)}" placeholder="카드 이름" style="border:1px solid var(--border); background:var(--surface-soft); color:var(--ink); border-radius:8px; padding:7px 9px; font-family:inherit; font-size:13px;" />
+                <input type="text" data-edit-kw="${c.id}" value="${esc(c.keyword || "")}" placeholder="인식 단어들 (쉼표로 구분: 우리, 5024)" style="border:1px solid var(--border); background:var(--surface-soft); color:var(--ink); border-radius:8px; padding:7px 9px; font-family:inherit; font-size:13px;" />
+                <div style="display:flex; gap:6px; justify-content:flex-end;">
+                  <button data-cancel-edit-card="${c.id}" style="border:1px solid var(--border); background:var(--surface-soft); color:var(--ink); border-radius:8px; padding:5px 10px; font-family:inherit; font-size:12px; font-weight:600; cursor:pointer;">취소</button>
+                  <button data-save-edit-card="${c.id}" style="border:none; background:var(--lavender-ink); color:#fff; border-radius:8px; padding:5px 12px; font-family:inherit; font-size:12px; font-weight:700; cursor:pointer;">저장</button>
+                </div>
+              </div>
+            ` : ""}
+            ${isConfirming ? `
+              <div class="card-del-confirm">
+                <span>이 카드를 삭제할까요?</span>
+                <div style="display:flex; gap:5px;">
+                  <button data-confirm-del-card="${c.id}" style="background:var(--rose-ink); color:#fff;">삭제</button>
+                  <button data-cancel-del-card="${c.id}" style="background:var(--surface); color:var(--ink);">취소</button>
+                </div>
+              </div>
+            ` : ""}
+            <div class="pay-bar"><div class="pay-bar-fill" style="width:${pct}%"></div></div>
+            <div class="pay-card-amt">
+              <div class="pay-amt-num">${amt.toLocaleString("ko-KR")}원</div>
+              <div class="pay-amt-pct">${pct}%</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      cardsList.querySelectorAll("[data-upload]").forEach((el) => {
+        el.addEventListener("click", () => {
+          uploadingCardId = el.dataset.upload;
+          document.getElementById("card-img-input").click();
+        });
+      });
+
+      cardsList.querySelectorAll("[data-edit-card]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          editingCardId = editingCardId === btn.dataset.editCard ? null : btn.dataset.editCard;
+          confirmingDeleteCardId = null;
+          renderCards();
+        });
+      });
+
+      cardsList.querySelectorAll("[data-cancel-edit-card]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          editingCardId = null;
+          renderCards();
+        });
+      });
+
+      cardsList.querySelectorAll("[data-save-edit-card]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.saveEditCard;
+          const nameInput = cardsList.querySelector(`[data-edit-name="${id}"]`);
+          const kwInput = cardsList.querySelector(`[data-edit-kw="${id}"]`);
+          const newName = nameInput ? nameInput.value.trim() : "";
+          const newKw = kwInput ? kwInput.value.trim() : "";
+          if (!newName) return;
+          const target = cards.find((c) => c.id === id);
+          if (target) {
+            target.name = newName;
+            target.keyword = newKw || newName.slice(0, 2);
+            saveCards(cards);
+          }
+          editingCardId = null;
+          render();
+        });
+      });
+
+      cardsList.querySelectorAll("[data-ask-del-card]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          confirmingDeleteCardId = btn.dataset.askDelCard;
+          editingCardId = null;
+          renderCards();
+        });
+      });
+
+      cardsList.querySelectorAll("[data-cancel-del-card]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          confirmingDeleteCardId = null;
+          renderCards();
+        });
+      });
+
+      cardsList.querySelectorAll("[data-confirm-del-card]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const id = btn.dataset.confirmDelCard;
+          cards = cards.filter((c) => c.id !== id);
+          saveCards(cards);
+          confirmingDeleteCardId = null;
+          render();
+        });
+      });
+    }
+
+    function renderDayDetails() {
+      const titleEl = document.getElementById("day-detail-title");
+      const txListEl = document.getElementById("tx-list");
+      const [, m, d] = selectedDate.split("-").map(Number);
+      titleEl.textContent = `📅 ${m}월 ${d}일 지출 내역`;
+
+      const items = txList.filter((t) => t.date === selectedDate);
+      if (!items.length) {
+        txListEl.innerHTML = `<div style="font-size:13.5px; color:var(--sage-ink); background:var(--sage-bg); padding:12px; border-radius:12px;">🌿 이 날은 지출 내역이 없는 무지출 데이예요!</div>`;
+        return;
+      }
+
+      txListEl.innerHTML = items.map((t) => {
+        const card = cards.find((c) => c.id === t.cardId);
+        const cardName = card ? card.name : "기타 카드";
+        return `
+          <div class="tx-row">
+            <div class="tx-left">
+              <div class="tx-title">${esc(t.merchant)}</div>
+              <div class="tx-meta">${esc(cardName)} · ${esc(t.time || "시간 미상")}</div>
+            </div>
+            <div class="tx-right">
+              <span class="tx-amt">${t.amount.toLocaleString("ko-KR")}원</span>
+              <button class="tx-del" data-del="${t.id}" aria-label="삭제">✕</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      txListEl.querySelectorAll("[data-del]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          txList = txList.filter((x) => x.id !== btn.dataset.del);
+          saveTx(txList);
+          render();
+        });
+      });
+    }
+
+    function parseSmsText(raw, opts) {
+      const requireCardMatch = !!(opts && opts.requireCardMatch);
+      const text = raw.trim();
+      if (!text) return null;
+
+      // 누적/잔액 금액을 제외하고 실제 결제 금액 우선 추출
+      const textNoCumul = text.replace(/(?:누적|잔액|한도)\s*[0-9,]+\s*원/g, "");
+      const amtMatch = textNoCumul.match(/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,})\s*원/);
+      if (!amtMatch) return null;
+      const amount = Number(amtMatch[1].replace(/,/g, ""));
+
+      let date = selectedDate;
+      const dateCandidates = [...text.matchAll(/(?:^|[^\d])(\d{1,2})[./-](\d{1,2})(?=[^\d]|$)/g)];
+      for (const m of dateCandidates) {
+        const mo = Number(m[1]);
+        const da = Number(m[2]);
+        if (mo >= 1 && mo <= 12 && da >= 1 && da <= 31) {
+          date = `${calYear}-${pad2(mo)}-${pad2(da)}`;
+          break;
+        }
+      }
+
+      const timeMatch = text.match(/(\d{1,2}:\d{2})/);
+      const time = timeMatch ? timeMatch[1] : "방금";
+
+      let matchedCard = cards.find((c) => {
+        const kws = (c.keyword || "").split(",").map((k) => k.trim()).filter(Boolean);
+        return kws.some((k) => text.includes(k));
+      });
+      if (requireCardMatch && !matchedCard) return null;
+      if (!matchedCard && cards.length) matchedCard = cards[0];
+
+      // 날짜, 시간, 금액, 카드명, 마스킹 이름, 결제 문구를 모두 제거한 뒤 사용처 추출
+      let cleaned = textNoCumul
+        .replace(/\[[^\]]*발신[^\]]*\]/g, " ")
+        .replace(amtMatch[0], " ")
+        .replace(/\d{4}[./-]\d{1,2}[./-]\d{1,2}/g, " ")
+        .replace(/(?:^|[^\d])\d{1,2}[./-]\d{1,2}(?=[^\d]|$)/g, " ")
+        .replace(/\d{1,2}:\d{2}(?::\d{2})?/g, " ")
+        .replace(/[가-힣]\*[가-힣*]*님?/g, " ")
+        .replace(/\(?\d{4}\)?|\d{4}\*+|\*+\d{4}/g, " ")
+        .replace(/(?:삼성|현대|KB국민|국민|신한|롯데|하나|우리|BC|NH농협|농협|카카오뱅크|토스뱅크|현대백화점)\s*카드?/g, " ")
+        .replace(/[●•▪◆■▶▷★☆]/g, " ")
+        .replace(/이용안내|체크승인|신용승인|해외승인|일시불|\d+개월|할부|승인|결제|사용|취소|본인/g, " ");
+
+      cards.forEach((c) => {
+        const kws = (c.keyword || "").split(",").map((k) => k.trim()).filter(Boolean);
+        kws.forEach((k) => { cleaned = cleaned.split(k).join(" "); });
+        if (c.name) cleaned = cleaned.split(c.name).join(" ");
+      });
+
+      const tokens = cleaned
+        .split(/[\n\r\t]+|\s{2,}|\s+/)
+        .map((t) => t.trim())
+        .filter((t) => t.length > 0 && !/^[\d,.*\-/()]+$/.test(t));
+
+      const merchant = tokens.length > 0 ? tokens[tokens.length - 1] : "카드 결제";
+
+      return {
+        id: makeTxId(),
+        date,
+        cardId: matchedCard ? matchedCard.id : "etc",
+        merchant,
+        amount,
+        time
+      };
+    }
+
+    document.getElementById("cal-prev").addEventListener("click", () => {
+      calMonth -= 1;
+      if (calMonth < 1) { calMonth = 12; calYear -= 1; }
+      render();
+    });
+
+    document.getElementById("cal-next").addEventListener("click", () => {
+      calMonth += 1;
+      if (calMonth > 12) { calMonth = 1; calYear += 1; }
+      render();
+    });
+
+    document.getElementById("btn-add-card").addEventListener("click", () => {
+      const d = document.getElementById("add-card-drawer");
+      d.style.display = d.style.display === "flex" ? "none" : "flex";
+    });
+
+    document.getElementById("btn-cancel-card").addEventListener("click", () => {
+      document.getElementById("add-card-drawer").style.display = "none";
+    });
+
+    document.getElementById("btn-save-card").addEventListener("click", () => {
+      const name = document.getElementById("new-card-name").value.trim();
+      const keyword = document.getElementById("new-card-keyword").value.trim() || name.slice(0, 2);
+      if (!name) return;
+      const gradients = [
+        "linear-gradient(135deg, #9d86d4, #c5b4f0)",
+        "linear-gradient(135deg, #5da88a, #94d6bb)",
+        "linear-gradient(135deg, #d9826c, #f0b1a1)"
+      ];
+      cards.push({
+        id: "card-" + Date.now(),
+        name,
+        keyword,
+        gradient: gradients[cards.length % gradients.length],
+        img: ""
+      });
+      saveCards(cards);
+      document.getElementById("new-card-name").value = "";
+      document.getElementById("new-card-keyword").value = "";
+      document.getElementById("add-card-drawer").style.display = "none";
+      render();
+    });
+
+    document.getElementById("card-img-input").addEventListener("change", (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      if (!file || !uploadingCardId) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const target = cards.find((c) => c.id === uploadingCardId);
+        if (target) {
+          target.img = reader.result;
+          saveCards(cards);
+          renderCards();
+        }
+      };
+      reader.readAsDataURL(file);
+    });
+
+    function setSmsFeedback(kind, text) {
+      const fb = document.getElementById("sms-feedback");
+      const palette = {
+        sage: ["var(--sage-bg)", "var(--sage-ink)"],
+        butter: ["var(--butter-bg)", "var(--butter-ink)"],
+        rose: ["var(--rose-bg)", "var(--rose-ink)"]
+      };
+      const pair = palette[kind] || palette.sage;
+      fb.style.display = "block";
+      fb.style.background = pair[0];
+      fb.style.color = pair[1];
+      fb.textContent = text;
+    }
+
+    function focusSmsInput() {
+      const input = document.getElementById("sms-input");
+      if (input.scrollIntoView) input.scrollIntoView({ behavior: "smooth", block: "center" });
+      input.focus();
+    }
+
+    const hasSmsBridge = !!(window.AndroidSmsBridge && typeof window.AndroidSmsBridge.loadRecentSms === "function");
+    const btnLoadSms = document.getElementById("btn-load-sms");
+    if (!hasSmsBridge) btnLoadSms.textContent = "📋 문자 붙여넣기";
+
+    btnLoadSms.addEventListener("click", () => {
+      if (hasSmsBridge) {
+        try {
+          window.AndroidSmsBridge.loadRecentSms();
+        } catch (err) {
+          setSmsFeedback("butter", "문자함을 여는 중 문제가 생겼어요. 받은 카드 결제 문자를 아래 칸에 붙여넣어 주세요.");
+          focusSmsInput();
+        }
+        return;
+      }
+      // 웹 브라우저에서는 휴대폰 문자함에 바로 접근할 수 없어 붙여넣기 칸으로 안내한다.
+      setSmsFeedback("butter", "웹에서는 휴대폰 문자함을 바로 열 수 없어요. 받은 카드 결제 문자를 복사해 아래 칸에 붙여넣어 주세요.\n여러 건은 한 줄에 하나씩(또는 빈 줄로 구분해) 한 번에 붙여넣어도 돼요.");
+      focusSmsInput();
+    });
+
+    function isDuplicateTx(candidate) {
+      return txList.some((t) =>
+        t.date === candidate.date &&
+        t.amount === candidate.amount &&
+        t.merchant === candidate.merchant
+      );
+    }
+
+    function isLikelyPaymentSms(txt) {
+      const noCumul = txt.replace(/(?:누적|잔액|한도)\s*[0-9,]+\s*원/g, "");
+      const hasAmount = /([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,})\s*원/.test(noCumul);
+      const hasKeyword = /(카드|승인|결제|일시불|할부|체크|페이)/.test(txt);
+      return hasAmount && hasKeyword;
+    }
+
+    window.onSmsListLoaded = function (smsArray) {
+      const box = document.getElementById("sms-inbox-list");
+      const fb = document.getElementById("sms-feedback");
+      if (!Array.isArray(smsArray) || !smsArray.length) {
+        fb.style.display = "block";
+        fb.style.background = "var(--butter-bg)";
+        fb.style.color = "var(--butter-ink)";
+        fb.textContent = "최근 카드 결제 문자를 찾지 못했어요.";
+        return;
+      }
+      const candidates = smsArray
+        .filter((txt) => isLikelyPaymentSms(String(txt)))
+        .slice(0, 30)
+        .map((txt) => ({ raw: String(txt), parsed: parseSmsText(String(txt), { requireCardMatch: true }) }))
+        .filter((item) => item.parsed && !isDuplicateTx(item.parsed));
+
+      if (!candidates.length) {
+        box.style.display = "none";
+        fb.style.display = "block";
+        fb.style.background = "var(--butter-bg)";
+        fb.style.color = "var(--butter-ink)";
+        fb.textContent = "새로 추가할 카드 결제 문자가 없어요 (이미 등록된 내역 제외).";
+        return;
+      }
+      box.style.display = "flex";
+      box.innerHTML = candidates.map((item, idx) => `
+        <button data-pick-sms="${idx}" style="text-align:left; border:1px solid var(--border); background:var(--surface-soft); color:var(--ink); border-radius:10px; padding:8px 10px; font-family:inherit; font-size:12.5px; cursor:pointer;">
+          <div style="font-weight:700; margin-bottom:2px;">${esc(item.parsed.date)} · ${esc(item.parsed.merchant)} · ${item.parsed.amount.toLocaleString("ko-KR")}원</div>
+          <div style="font-size:11px; color:var(--ink-muted);">${esc(item.raw)}</div>
+        </button>
+      `).join("");
+      box.querySelectorAll("[data-pick-sms]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          const picked = candidates[Number(btn.dataset.pickSms)];
+          if (!picked || !picked.parsed) return;
+          if (isDuplicateTx(picked.parsed)) {
+            fb.style.display = "block";
+            fb.style.background = "var(--butter-bg)";
+            fb.style.color = "var(--butter-ink)";
+            fb.textContent = "이미 등록된 지출 내역이에요.";
+            return;
+          }
+          txList.push(picked.parsed);
+          saveTx(txList);
+          selectedDate = picked.parsed.date;
+          calYear = Number(picked.parsed.date.split("-")[0]);
+          calMonth = Number(picked.parsed.date.split("-")[1]);
+          btn.remove();
+          if (!box.children.length) box.style.display = "none";
+          fb.style.display = "block";
+          fb.style.background = "var(--sage-bg)";
+          fb.style.color = "var(--sage-ink)";
+          fb.textContent = `✅ ${picked.parsed.date} · ${picked.parsed.merchant} ${picked.parsed.amount.toLocaleString("ko-KR")}원 추가됐어요!`;
+          render();
+        });
+      });
+    };
+
+    window.onNewSmsReceived = function (smsText) {
+      if (!isLikelyPaymentSms(String(smsText))) return;
+      const parsed = parseSmsText(smsText);
+      if (!parsed || isDuplicateTx(parsed)) return;
+      txList.push(parsed);
+      saveTx(txList);
+      selectedDate = parsed.date;
+      calYear = Number(parsed.date.split("-")[0]);
+      calMonth = Number(parsed.date.split("-")[1]);
+      render();
+    };
+
+    // 붙여넣은 글을 개별 문자로 나눈다. (빈 줄 구분, 또는 한 줄에 한 건씩)
+    function splitSmsBatch(raw) {
+      const text = String(raw || "").replace(/\r\n?/g, "\n").trim();
+      if (!text) return [];
+
+      const blocks = text.split(/\n[ \t]*\n+/).map((s) => s.trim()).filter(Boolean);
+      if (blocks.length > 1) return blocks;
+
+      const lines = text.split("\n").map((s) => s.trim()).filter(Boolean);
+      if (lines.length > 1) {
+        const messages = [];
+        let buffer = [];
+        lines.forEach((line) => {
+          buffer.push(line);
+          const noCumul = line.replace(/(?:누적|잔액|한도)\s*[0-9,]+\s*원/g, "");
+          if (/([0-9]{1,3}(?:,[0-9]{3})+|[0-9]{3,})\s*원/.test(noCumul)) {
+            messages.push(buffer.join("\n"));
+            buffer = [];
+          }
+        });
+        if (buffer.length) {
+          if (messages.length) messages[messages.length - 1] += "\n" + buffer.join("\n");
+          else messages.push(buffer.join("\n"));
+        }
+        if (messages.length > 1) return messages;
+      }
+      return [text];
+    }
+
+    function addSmsBatch(raw) {
+      const messages = splitSmsBatch(raw);
+      if (!messages.length) {
+        setSmsFeedback("rose", "문자 내용을 먼저 붙여넣어 주세요.");
+        return;
+      }
+
+      const added = [];
+      const duplicated = [];
+      const failed = [];
+      messages.forEach((msg) => {
+        const parsed = parseSmsText(msg);
+        if (!parsed) {
+          failed.push(msg);
+          return;
+        }
+        const sameAsAdded = added.some((t) => t.date === parsed.date && t.amount === parsed.amount && t.merchant === parsed.merchant);
+        if (isDuplicateTx(parsed) || sameAsAdded) {
+          duplicated.push(parsed);
+          return;
+        }
+        added.push(parsed);
+      });
+
+      if (added.length) {
+        txList.push(...added);
+        saveTx(txList);
+        const last = added[added.length - 1];
+        selectedDate = last.date;
+        calYear = Number(last.date.split("-")[0]);
+        calMonth = Number(last.date.split("-")[1]);
+        document.getElementById("sms-input").value = "";
+        render();
+      }
+
+      const msgLines = [];
+      if (added.length === 1) {
+        const t = added[0];
+        msgLines.push(`✅ ${t.date} · ${t.merchant} ${t.amount.toLocaleString("ko-KR")}원 추가됐어요!`);
+      } else if (added.length > 1) {
+        msgLines.push(`✅ ${added.length}건을 추가했어요!`);
+        added.slice(0, 10).forEach((t) => msgLines.push(`· ${t.date} · ${t.merchant} ${t.amount.toLocaleString("ko-KR")}원`));
+        if (added.length > 10) msgLines.push(`· 외 ${added.length - 10}건`);
+      }
+      if (duplicated.length) msgLines.push(`이미 등록된 ${duplicated.length}건은 건너뛰었어요.`);
+      if (failed.length) msgLines.push(`금액(예: 14,800원)을 인식하지 못한 ${failed.length}건이 있어요.`);
+
+      if (added.length) setSmsFeedback("sage", msgLines.join("\n"));
+      else if (duplicated.length) setSmsFeedback("butter", msgLines.join("\n"));
+      else setSmsFeedback("rose", msgLines.join("\n"));
+    }
+
+    document.getElementById("btn-parse-sms").addEventListener("click", () => {
+      addSmsBatch(document.getElementById("sms-input").value);
+    });
+
+    /* ---------- JSON 백업(내보내기) / 복원(불러오기) ---------- */
+    let pendingImport = null;
+
+    function setBackupFeedback(kind, text) {
+      const fb = document.getElementById("backup-feedback");
+      const palette = {
+        sage: ["var(--sage-bg)", "var(--sage-ink)"],
+        butter: ["var(--butter-bg)", "var(--butter-ink)"],
+        rose: ["var(--rose-bg)", "var(--rose-ink)"]
+      };
+      const pair = palette[kind] || palette.sage;
+      fb.style.display = "block";
+      fb.style.background = pair[0];
+      fb.style.color = pair[1];
+      fb.textContent = text;
+    }
+
+    function exportBackup() {
+      const now = new Date();
+      const payload = {
+        app: "expense-manager",
+        version: 1,
+        exportedAt: now.toISOString(),
+        cards,
+        tx: txList
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `expense-manager-backup-${now.getFullYear()}-${pad2(now.getMonth() + 1)}-${pad2(now.getDate())}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setBackupFeedback("sage", `✅ 카드 ${cards.length}개 · 지출 ${txList.length}건을 JSON 파일로 내보냈어요.`);
+    }
+
+    function normalizeBackup(data) {
+      if (!data || typeof data !== "object") return null;
+      const rawCards = Array.isArray(data.cards) ? data.cards : (Array.isArray(data.exp_cards) ? data.exp_cards : null);
+      const rawTx = Array.isArray(data.tx) ? data.tx : (Array.isArray(data.exp_tx) ? data.exp_tx : null);
+      if (!rawCards || !rawTx) return null;
+      const outCards = rawCards
+        .filter((c) => c && typeof c === "object" && c.id && c.name)
+        .map((c) => ({
+          id: String(c.id),
+          name: String(c.name),
+          keyword: typeof c.keyword === "string" && c.keyword.trim() ? c.keyword : String(c.name).slice(0, 2),
+          gradient: typeof c.gradient === "string" && c.gradient ? c.gradient : "linear-gradient(135deg, #9d86d4, #c5b4f0)",
+          img: typeof c.img === "string" ? c.img : ""
+        }));
+      const outTx = rawTx
+        .filter((t) => t && typeof t === "object" && isValidDateStr(t.date) && t.merchant && String(t.merchant).trim() && isFinite(Number(t.amount)))
+        .map((t) => ({
+          id: t.id ? String(t.id) : makeTxId(),
+          date: String(t.date),
+          cardId: t.cardId ? String(t.cardId) : "etc",
+          merchant: String(t.merchant),
+          amount: Number(t.amount),
+          time: t.time ? String(t.time) : "방금"
+        }));
+      return { cards: outCards, tx: outTx };
+    }
+
+    document.getElementById("btn-export-json").addEventListener("click", exportBackup);
+
+    document.getElementById("btn-import-json").addEventListener("click", () => {
+      document.getElementById("import-file-input").click();
+    });
+
+    document.getElementById("import-file-input").addEventListener("change", (ev) => {
+      const file = ev.target.files && ev.target.files[0];
+      ev.target.value = "";
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        let backup = null;
+        try {
+          backup = normalizeBackup(JSON.parse(String(reader.result)));
+        } catch (err) {
+          backup = null;
+        }
+        if (!backup) {
+          pendingImport = null;
+          document.getElementById("import-confirm").style.display = "none";
+          setBackupFeedback("rose", "백업 파일을 읽지 못했어요. 이 앱에서 내보낸 JSON 파일인지 확인해 주세요.");
+          return;
+        }
+        pendingImport = backup;
+        document.getElementById("import-confirm-text").textContent =
+          `카드 ${backup.cards.length}개 · 지출 ${backup.tx.length}건을 불러오면 지금 데이터(카드 ${cards.length}개 · 지출 ${txList.length}건)가 이 내용으로 바뀌어요.`;
+        document.getElementById("import-confirm").style.display = "flex";
+        setBackupFeedback("butter", "불러온 백업 내용을 확인하고 [복원]을 눌러 주세요.");
+      };
+      reader.onerror = () => setBackupFeedback("rose", "파일을 읽지 못했어요.");
+      reader.readAsText(file);
+    });
+
+    document.getElementById("btn-cancel-import").addEventListener("click", () => {
+      pendingImport = null;
+      document.getElementById("import-confirm").style.display = "none";
+      setBackupFeedback("butter", "복원을 취소했어요.");
+    });
+
+    document.getElementById("btn-confirm-import").addEventListener("click", () => {
+      if (!pendingImport) return;
+      cards = pendingImport.cards;
+      txList = pendingImport.tx;
+      saveCards(cards);
+      saveTx(txList);
+      if (txList.length) {
+        const latest = txList.reduce((a, b) => (String(b.date) > String(a.date) ? b : a), txList[0]);
+        selectedDate = latest.date;
+        calYear = Number(latest.date.slice(0, 4));
+        calMonth = Number(latest.date.slice(5, 7));
+      }
+      const summary = `카드 ${cards.length}개 · 지출 ${txList.length}건`;
+      pendingImport = null;
+      document.getElementById("import-confirm").style.display = "none";
+      render();
+      setBackupFeedback("sage", `✅ ${summary}을 백업 파일에서 복원했어요.`);
+    });
+
+    function render() {
+      renderCalendar();
+      renderCards();
+      renderDayDetails();
+    }
+
+    render();
+
+    // 서비스워커는 등록하지 않는다. (같은 경로에 예전에 등록된 서비스워커가 있다면 그 등록만 해제)
+    if ("serviceWorker" in navigator && typeof navigator.serviceWorker.getRegistrations === "function") {
+      const appScope = new URL("./", window.location.href).href;
+      navigator.serviceWorker.getRegistrations()
+        .then((regs) => regs.forEach((reg) => { if (reg.scope === appScope) reg.unregister(); }))
+        .catch(() => {});
+    }
+  </script>
+</body>
+</html>
